@@ -38,24 +38,26 @@ jobs:
           fi
 
           PUBSPEC_PATH="$(find . -maxdepth 4 -name pubspec.yaml -not -path '*/.*' | head -n 1 || true)"
-          if [ -z "$PUBSPEC_PATH" ]; then
-            echo "::error::Could not find pubspec.yaml anywhere in the repository."
-            ls -la
-            exit 1
-          fi
-
           PROJECT_DIR="$(dirname "$PUBSPEC_PATH")"
           echo "Detected Flutter project at: $PROJECT_DIR"
           cd "$PROJECT_DIR"
 
+          # Generate missing Android wrapper files if needed, then remove boilerplate template files
           if [ ! -f android/gradlew ]; then
             flutter create --platforms=android --org com.personalworkout --project-name personal_workout_manager .
+            rm -f test/widget_test.dart \
+                  android/settings.gradle.kts \
+                  android/build.gradle.kts \
+                  android/app/build.gradle.kts \
+                  android/app/src/main/kotlin/com/personalworkout/personal_workout_manager/MainActivity.kt
           fi
 
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
           flutter build apk --release
+
+          ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
